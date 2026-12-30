@@ -1561,6 +1561,22 @@ module Spreadsheet
         sheet.notes)
     end
 
+    def test_formats_and_styles_biff5
+      path = File.join @var, "test_formats_and_styles_biff5.xls"
+      FileUtils.cp File.join(@data, "test_version_excel95.xls"), path
+      # Excel 5 and 95 write the length of these names in one byte.
+      insert_records path, "Book", [0x00e0, 0x0010], [
+        [0x041e, [164, 5].pack("vC") + "DD/MM"]
+      ]
+      insert_records path, "Book", [0x0293, 0x0004], [
+        [0x0293, [1, 9].pack("vC") + "Your name"]
+      ]
+      book = Spreadsheet.open path
+      assert_equal "DD/MM", book.formats.last.number_format
+      assert_equal true, book.formats.last.date?
+      assert_equal "Your name", book.format(1).name
+    end
+
     def test_read_pagesetup
       path = File.join @data, "test_pagesetup.xls"
       book = Spreadsheet.open path

@@ -344,9 +344,10 @@ module Spreadsheet
         # Offset  Size  Contents
         #      0     2  Format index used in other records
         #      2  var.  Number format string
-        #               (Unicode string, 16-bit string length, ➜ 3.4)
+        #               BIFF5/BIFF7: Byte string, 8-bit string length (➜ 3.3)
+        #               BIFF8: Unicode string, 16-bit string length (➜ 3.4)
         idx, = work.unpack "v"
-        value = read_string work[2..], 2
+        value = read_string work[2..], name_count_length
         @formats.store idx, client(value, @workbook.encoding)
       end
 
@@ -1043,7 +1044,7 @@ module Spreadsheet
         xf = @workbook.format xf_idx
         builtin = flags & 0x8000
         if builtin == 0
-          xf.name = client read_string(work[2..], 2), @workbook.encoding
+          xf.name = client read_string(work[2..], name_count_length), @workbook.encoding
         else
           id, level = work.unpack "x2C2"
           if (name = BUILTIN_STYLES[id])

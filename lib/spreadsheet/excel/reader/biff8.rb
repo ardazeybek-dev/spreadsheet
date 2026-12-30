@@ -142,6 +142,12 @@ module Spreadsheet
         end
 
         ##
+        # The size of the string length of number formats and cell style names
+        def name_count_length
+          2
+        end
+
+        ##
         # Read the body of a string. Returns the String (decompressed if necessary) and
         # the available data (unchanged).
         def read_string_body work, offset, available, wide

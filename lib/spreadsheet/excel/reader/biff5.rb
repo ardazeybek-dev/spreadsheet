@@ -18,6 +18,12 @@ module Spreadsheet
         end
 
         ##
+        # The size of the string length of number formats and cell style names
+        def name_count_length
+          1
+        end
+
+        ##
         # Read a note. The text is in the record itself, there is no author.
         def read_note worksheet, work, pos, len
           # Offset  Size  Contents
