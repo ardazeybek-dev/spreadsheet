@@ -1577,6 +1577,21 @@ module Spreadsheet
       assert_equal "Your name", book.format(1).name
     end
 
+    def test_read_excel97_stream_first
+      path = File.join @var, "test_read_excel97_stream_first.xls"
+      FileUtils.cp File.join(@data, "test_version_excel97.xls"), path
+      # Files saved as "Excel 97-2000 & 5.0/95 Workbook" have a stream for each version.
+      excel95 = Ole::Storage.open(File.join(@data, "test_version_excel95.xls")) do |ole|
+        ole.file.read "Book"
+      end
+      Ole::Storage.open path, "rb+" do |ole|
+        ole.file.open("Book", "wb") { |io| io.write excel95 }
+      end
+      book = Spreadsheet.open path
+      assert_equal 8, book.biff_version
+      assert_equal "Shared String", book.worksheet(0)[0, 0]
+    end
+
     def test_read_pagesetup
       path = File.join @data, "test_pagesetup.xls"
       book = Spreadsheet.open path

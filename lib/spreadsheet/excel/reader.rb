@@ -1346,7 +1346,9 @@ module Spreadsheet
         io.rewind
         @ole = Ole::Storage.open io
         @workbook = Workbook.new io, {}
-        %w[Book Workbook BOOK WORKBOOK book workbook].any? do |name|
+        # A file for both Excel 97 and Excel 95 has a "Workbook" and a "Book" stream.
+        # Excel 97 and later read the first one, it has no loss of characters.
+        %w[Workbook WORKBOOK workbook Book BOOK book].any? do |name|
           @book = begin
             @ole.file.open(name)
           rescue
