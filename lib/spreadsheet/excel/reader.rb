@@ -419,7 +419,8 @@ module Spreadsheet
           formula.value = value
         elsif rtype == 0
           pos, op, _len, work = get_next_chunk
-          if op == :sharedfmla
+          # the formula of a range is between the first cell and its value
+          if op == :sharedfmla || op == :array || op == :table
             ## TODO: formula-support in 0.8.0
             pos, op, _len, work = get_next_chunk
           end

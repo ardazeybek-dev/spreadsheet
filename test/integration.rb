@@ -1655,6 +1655,23 @@ module Spreadsheet
       File.delete filename if File.exist? filename
     end
 
+    def test_string_value_of_array_formula
+      path = File.join @var, "test_string_value_of_array_formula.xls"
+      FileUtils.cp File.join(@data, "test_formula.xls"), path
+      records = [0x0221, 0x0236, 0x04bc].each_with_index.flat_map do |op, row|
+        [
+          [0x0006, [60_000 + row, 0, 0, 0xffff].pack("v3x6vx8")], # FORMULA
+          [op, "\0" * 16], # ARRAY, TABLE and SHRFMLA
+          [0x0207, [5, 0].pack("vC") + "value"] # STRING
+        ]
+      end
+      insert_records path, "Workbook", [0x023e, 0x0012], records
+      sheet = Spreadsheet.open(path).worksheets.last
+      (60_000..60_002).each do |row|
+        assert_equal "value", sheet.row(row)[0].value
+      end
+    end
+
     def test_text_drawing
       path = File.join @data, "test_text_drawing.xls"
       book = Spreadsheet.open path
