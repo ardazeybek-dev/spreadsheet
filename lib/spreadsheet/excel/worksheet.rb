@@ -67,6 +67,16 @@ module Spreadsheet
         @reader&.read_worksheet self, @offset
       end
 
+      ##
+      # The DIMENSIONS record of some writers leaves out cells, for example the last
+      # row in files of older versions of Apache POI. Excel ignores such errors.
+      def extend_dimensions first_row, last_row, first_column, last_column
+        return unless @dimensions
+        rows = extend_range(@dimensions[0, 2], first_row, last_row + 1)
+        columns = extend_range(@dimensions[2, 2], first_column, last_column + 1)
+        @dimensions = rows + columns
+      end
+
       def insert_row idx, cells = []
         load_rows
         super
@@ -126,6 +136,12 @@ module Spreadsheet
       end
 
       private
+
+      def extend_range range, first, unused
+        # an empty range has no first index to compare with
+        return [first, unused] if range[0] >= range[1]
+        [[range[0], first].min, [range[1], unused].max]
+      end
 
       ##
       # Reads all Rows and forgets their addresses in the file, so that they can be

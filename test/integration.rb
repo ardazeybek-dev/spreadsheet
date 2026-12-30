@@ -1616,6 +1616,38 @@ module Spreadsheet
       assert_equal(:hidden, book.worksheet(1).visibility)
     end
 
+    def test_dimensions_without_last_row
+      path = File.join @var, "test_dimensions_without_last_row.xls"
+      book = Spreadsheet::Workbook.new
+      sheet = book.create_worksheet
+      sheet.row(1).concat [nil, 1, 2]
+      sheet.row(3).concat [nil, 3, 4, "last"]
+      single = book.create_worksheet
+      single[0, 0] = "only"
+      book.write path
+      # Older versions of Apache POI write the last row instead of the first
+      # unused one, some other writers leave out the last column too.
+      Ole::Storage.open path, "rb+" do |ole|
+        stream = ole.file.read "Workbook"
+        [[1, 4, 1, 4, 1, 3, 1, 3], [0, 1, 0, 1, 0, 0, 0, 0]].each do |dimensions|
+          op = [0x0200, 14].pack("v2")
+          right, wrong = dimensions.each_slice(4).map { |range| op + (range + [0]).pack("V2v3") }
+          assert_not_nil stream.index(right)
+          stream[stream.index(right), right.size] = wrong
+        end
+        ole.file.open("Workbook", "wb") { |io| io.write stream }
+      end
+
+      sheet, single = Spreadsheet.open(path).worksheets
+      assert_equal [[nil, 1, 2], [], [nil, 3, 4, "last"]], sheet.map(&:to_a)
+      assert_equal [1, 4, 1, 4], sheet.dimensions
+      assert_equal 3, sheet.row_count
+      assert_equal 3, sheet.last_row_index
+      assert_equal 3, sheet.column_count
+      assert_equal [["only"]], single.map(&:to_a)
+      assert_equal [0, 1, 0, 1], single.dimensions
+    end
+
     def test_write_worksheet_visibility
       book = Spreadsheet::Workbook.new
       path = File.join @var, "test_write_worksheet_visibility.xls"

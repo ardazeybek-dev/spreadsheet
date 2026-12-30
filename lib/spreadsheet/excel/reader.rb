@@ -129,6 +129,7 @@ module Spreadsheet
       end
 
       def postread_worksheet worksheet
+        worksheet.extend_dimensions(*@used_cells) if @used_cells
         # We now have a lot of Note and NoteObjects, but they're not linked
         # So link the noteObject(text) to the note (with author, position)
         # TODO
@@ -889,6 +890,7 @@ module Spreadsheet
         @note_ob_list = []
         @note_list = []
         @note_object = nil
+        @used_cells = nil
         previous = nil
         while (tuple = get_next_chunk)
           pos, op, len, work = tuple
@@ -979,6 +981,7 @@ module Spreadsheet
           else
             if ROW_BLOCK_OPS.include?(op)
               set_missing_row_address worksheet, work, pos, len
+              extend_used_cells op, work
             end
           end
           previous = op
@@ -1234,6 +1237,23 @@ module Spreadsheet
         cells = @current_row_block[[worksheet, row]] ||= Row.new(nil, row)
         cells.formats[column] = @workbook.format(xf) unless xf == 0
         cells[column] = value
+      end
+
+      ##
+      # Keeps track of the first and last row and column that have a value.
+      def extend_used_cells op, work
+        return if op == :blank || op == :mulblank
+        row, first_column = work.unpack "v2"
+        # this record ends with the index of its last column
+        last_column = (op == :mulrk) ? work[-2, 2].unpack1("v") : first_column
+        if (used = @used_cells)
+          used[0] = row if row < used[0]
+          used[1] = row if row > used[1]
+          used[2] = first_column if first_column < used[2]
+          used[3] = last_column if last_column > used[3]
+        else
+          @used_cells = [row, row, first_column, last_column]
+        end
       end
 
       def set_missing_row_address worksheet, work, pos, len
