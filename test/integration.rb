@@ -1631,6 +1631,45 @@ module Spreadsheet
       assert_equal(:visible, book2.worksheet(1).visibility)
     end
 
+    def test_link_cell_text
+      path = File.join @var, "test_link_cell_text.xls"
+      book = Spreadsheet::Workbook.new
+      sheet = book.create_worksheet
+      url = "https://example.com"
+      sheet[0, 0] = Link.new url, "first"
+      sheet[0, 1] = "shares the link"
+      sheet[0, 2] = 3
+      sheet[1, 0] = "other row"
+      book.write path
+      # Let the link cover A1:C1 and give it a description that is out of date.
+      Ole::Storage.open path, "rb+" do |ole|
+        stream = ole.file.read "Workbook"
+        hlink = stream.index(/\xb8\x01..\0{8}/mn)
+        stream[hlink + 4, 8] = [0, 0, 0, 2].pack("v4")
+        description = stream.index("first".encode("UTF-16LE").b, hlink)
+        stream[description, 10] = "dated".encode("UTF-16LE").b
+        ole.file.open("Workbook", "wb") { |io| io.write stream }
+      end
+
+      sheet = Spreadsheet.open(path).worksheet 0
+      assert_equal ["first", "shares the link", "dated"], sheet.row(0).to_a
+      sheet.row(0).each do |link|
+        assert_instance_of Link, link
+        assert_equal url, link.url
+      end
+      assert_same sheet[0, 0], sheet[0, 0]
+
+      # saving a changed row must not change the text of its other cells
+      sheet[0, 3] = "new"
+      copy = File.join @var, "test_link_cell_text_copy.xls"
+      sheet.workbook.write copy
+      row = Spreadsheet.open(copy).worksheet(0).row(0)
+      assert_equal ["first", "shares the link"], [row.at(0), row.at(1)]
+
+      sheet[0, 0] = Link.new "https://example.org", "replaced"
+      assert_equal "https://example.org", sheet[0, 0].url
+    end
+
     def test_append_and_reopen
       filename = File.join @var, "test.xls"
       sheet_name = "Test Sheet"

@@ -93,7 +93,7 @@ module Spreadsheet
       def enriched_data idx, data # :nodoc:
         res = nil
         if (link = @worksheet.links[[@idx, idx]])
-          res = link
+          res = link_with_text link, idx, data
         elsif data.is_a?(Numeric) && (fmt = format(idx))
           res = if fmt.datetime? || fmt.time?
             set_datetime data, milliseconds: fmt.fractional_seconds?
@@ -102,6 +102,17 @@ module Spreadsheet
           end
         end
         res || data
+      end
+
+      ##
+      # The cell shows its own text, the description in the link can be missing or
+      # outdated. Cells can share a link, so this one gets a copy.
+      def link_with_text link, idx, data # :nodoc:
+        return data if data.is_a?(Link)
+        text = data.is_a?(Formula) ? data.value : data
+        return link if !text.is_a?(String) || text.empty? || text == link
+        link = link.dup.replace text
+        @worksheet.links[[@idx, idx]] = link
       end
     end
   end

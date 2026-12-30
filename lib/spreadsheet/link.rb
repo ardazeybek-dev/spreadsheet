@@ -4,8 +4,9 @@ require "spreadsheet/encodings"
 module Spreadsheet
   ##
   # The Link class. Is a Subclass of String, which lets you treat a Cell that
-  # contains a Link just as if it was a String (containing the link's description
-  # if there is one or the url with fragment otherwise), but gives you access
+  # contains a Link just as if it was a String (containing the text of the Cell if
+  # there is one, or else the link's description or the url with fragment), but
+  # gives you access
   # to the url, fragment and target_frame if you need it.
   #
   #
