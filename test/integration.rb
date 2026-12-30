@@ -1577,6 +1577,13 @@ module Spreadsheet
       assert_equal "Your name", book.format(1).name
     end
 
+    def test_empty_string_without_option_flags
+      path = File.join @var, "test_empty_string_without_option_flags.xls"
+      FileUtils.cp File.join(@data, "test_version_excel97.xls"), path
+      insert_records path, "Workbook", [0x0293, 0x0004], [[0x0293, [1, 0].pack("v2")]]
+      assert_equal "", Spreadsheet.open(path).format(1).name
+    end
+
     def test_read_excel97_stream_first
       path = File.join @var, "test_read_excel97_stream_first.xls"
       FileUtils.cp File.join(@data, "test_version_excel97.xls"), path

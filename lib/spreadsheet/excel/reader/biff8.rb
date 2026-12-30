@@ -133,6 +133,8 @@ module Spreadsheet
           #                   List of rt formatting runs (➜ 3.2)
           #   [var.]      sz  (optional, only if phonetic=1)
           #                   Asian Phonetic Settings Block (➜ 3.4.2)
+          # some writers leave out the option flags of an empty string
+          return "".dup if work.unpack1((count_length == 1) ? "C" : "v") == 0
           chars, offset, wide, _, _, available, owing, _ = read_string_header work, count_length
           string, _ = read_string_body work, offset, available, wide > 0
           if owing > 0
